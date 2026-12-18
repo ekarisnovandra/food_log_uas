@@ -9,11 +9,14 @@ class LogScreen extends StatefulWidget {
   final List<FoodEntry> entries;
   final ValueChanged<String> onRemove;
   final VoidCallback openSearch;
+  final ValueChanged<FoodProduct> onOpenDetail;
+
   const LogScreen({
     super.key,
     required this.entries,
     required this.onRemove,
     required this.openSearch,
+    required this.onOpenDetail,
   });
 
   @override
@@ -41,10 +44,14 @@ class _LogScreenState extends State<LogScreen> {
         title: const Text('Hapus catatan?'),
         content: Text('Hapus ${entry.product.name} dari riwayat makanan?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(context, true),
-              child: const Text('Hapus')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
         ],
       ),
     );
@@ -65,27 +72,42 @@ class _LogScreenState extends State<LogScreen> {
         const SizedBox(height: 22),
         AppCard(
           padding: const EdgeInsets.all(14),
-          child: Row(children: [
-            const Icon(Icons.event_rounded, color: AppColors.green),
-            const SizedBox(width: 10),
-            Expanded(child: Text(dateLabel(_day, weekday: false),
-                style: const TextStyle(fontWeight: FontWeight.w800))),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.edit_calendar_rounded, size: 17),
-              label: const Text('Ganti'),
-            ),
-          ]),
+          child: Row(
+            children: [
+              const Icon(Icons.event_rounded, color: AppColors.green),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  dateLabel(_day, weekday: false),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.edit_calendar_rounded, size: 17),
+                label: const Text('Ganti'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 15),
-        Row(children: [
-          Expanded(child: _miniStat('${formatNumber(dayCalories(filtered))} kkal',
-              'Total kalori')),
-          const SizedBox(width: 10),
-          Expanded(child: _miniStat(
-              '${formatNumber(dayProtein(filtered), fractionDigits: 1)} g',
-              'Total protein')),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: _miniStat(
+                '${formatNumber(dayCalories(filtered))} kkal',
+                'Total kalori',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _miniStat(
+                '${formatNumber(dayProtein(filtered), fractionDigits: 1)} g',
+                'Total protein',
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 26),
         SectionHeading(title: 'Daftar makanan', note: '${filtered.length} catatan'),
         const SizedBox(height: 13),
@@ -101,44 +123,66 @@ class _LogScreenState extends State<LogScreen> {
             ),
           )
         else
-          ...filtered.map((entry) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+          ...filtered.map(
+            (entry) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GestureDetector(
+                onTap: () => widget.onOpenDetail(entry.product),
                 child: AppCard(
                   padding: const EdgeInsets.all(13),
-                  child: Row(children: [
-                    const CircleAvatar(
-                      backgroundColor: AppColors.softGreen,
-                      child: Icon(Icons.restaurant_rounded, color: AppColors.green),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(entry.product.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 4),
-                        Text('${entry.grams} g • '
-                            '${entry.product.caloriesPer100g == null ? '—' : formatNumber(entry.calories)} kkal • '
-                            '${entry.product.proteinPer100g == null ? '—' : formatNumber(entry.protein, fractionDigits: 1)} g protein',
-                            style: const TextStyle(
-                                color: AppColors.secondary, fontSize: 11.5)),
-                      ],
-                    )),
-                    IconButton(
-                      tooltip: 'Hapus catatan',
-                      icon: const Icon(Icons.delete_outline_rounded,
-                          color: AppColors.secondary),
-                      onPressed: () => _confirmRemove(entry),
-                    ),
-                  ]),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: AppColors.softGreen,
+                        child: Icon(
+                          Icons.restaurant_rounded,
+                          color: AppColors.green,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${entry.grams} g • '
+                              '${entry.product.caloriesPer100g == null ? '—' : formatNumber(entry.calories)} kkal • '
+                              '${entry.product.proteinPer100g == null ? '—' : formatNumber(entry.protein, fractionDigits: 1)} g protein',
+                              style: const TextStyle(
+                                color: AppColors.secondary,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Hapus catatan',
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppColors.secondary,
+                        ),
+                        onPressed: () => _confirmRemove(entry),
+                      ),
+                    ],
+                  ),
                 ),
-              )),
+              ),
+            ),
+          ),
         if (hasMissingNutrition(filtered)) ...[
           const SizedBox(height: 8),
-          const Text('Catatan dengan data nutrisi kosong tidak masuk total.',
-              style: TextStyle(color: AppColors.secondary, fontSize: 12)),
+          const Text(
+            'Catatan dengan data nutrisi kosong tidak masuk total.',
+            style: TextStyle(color: AppColors.secondary, fontSize: 12),
+          ),
         ],
       ],
     );
@@ -146,13 +190,23 @@ class _LogScreenState extends State<LogScreen> {
 
   Widget _miniStat(String value, String label) => AppCard(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
               style: const TextStyle(
-                  fontSize: 19, color: AppColors.green, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 5),
-          Text(label,
-              style: const TextStyle(fontSize: 12, color: AppColors.secondary)),
-        ]),
+                fontSize: 19,
+                color: AppColors.green,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: AppColors.secondary),
+            ),
+          ],
+        ),
       );
 }

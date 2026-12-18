@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foodlog/main.dart';
+import 'package:foodlog/models/daily_goals.dart';
 import 'package:foodlog/models/food_product.dart';
 import 'package:foodlog/services/food_storage.dart';
 
-class _InMemoryStorage extends FoodStorage {
+class _InMemoryStorage implements FoodStorage {
   final List<FoodEntry> savedEntries = [];
   bool onlyIndonesia = true;
+  DailyGoals _goals = DailyGoals.defaults();
 
   @override
   Future<List<FoodEntry>> loadEntries() async => List.of(savedEntries);
@@ -24,6 +26,14 @@ class _InMemoryStorage extends FoodStorage {
   @override
   Future<void> saveIndonesiaOnly(bool value) async {
     onlyIndonesia = value;
+  }
+
+  @override
+  Future<DailyGoals> loadGoals() async => _goals;
+
+  @override
+  Future<void> saveGoals(DailyGoals goals) async {
+    _goals = goals;
   }
 }
 

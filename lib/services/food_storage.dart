@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/daily_goals.dart';
 import '../models/food_product.dart';
 
 class FoodStorage {
   // Kunci tetap sama agar catatan dari FoodLog versi sebelumnya terbaca.
   static const entriesKey = 'foodlog_entries_v1';
   static const indonesiaOnlyKey = 'foodlog_only_indonesia_v1';
+  static const goalsKey = 'foodlog_daily_goals_v1';
   final SharedPreferencesAsync _prefs;
 
   FoodStorage({SharedPreferencesAsync? preferences})
@@ -43,4 +45,21 @@ class FoodStorage {
 
   Future<void> saveIndonesiaOnly(bool value) =>
       _prefs.setBool(indonesiaOnlyKey, value);
+
+  Future<DailyGoals> loadGoals() async {
+    final raw = await _prefs.getString(goalsKey);
+    if (raw == null || raw.isEmpty) return DailyGoals.defaults();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return DailyGoals.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } catch (_) {
+      // Kembali ke nilai default jika data tersimpan tidak valid.
+    }
+    return DailyGoals.defaults();
+  }
+
+  Future<void> saveGoals(DailyGoals goals) =>
+      _prefs.setString(goalsKey, jsonEncode(goals.toJson()));
 }

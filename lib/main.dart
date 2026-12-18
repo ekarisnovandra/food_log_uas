@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'models/daily_goals.dart';
 import 'models/food_product.dart';
+import 'screens/goal_settings_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/log_screen.dart';
+import 'screens/product_detail_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stats_screen.dart';
@@ -23,6 +26,24 @@ class FoodLogApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         home: const FoodLogHomePage(),
+        onGenerateRoute: (settings) {
+          switch (settings.name) {
+            case GoalSettingsScreen.routeName:
+              final args = settings.arguments as GoalSettingsArgs;
+              return MaterialPageRoute<DailyGoals>(
+                settings: settings,
+                builder: (_) => GoalSettingsScreen(args: args),
+              );
+            case ProductDetailScreen.routeName:
+              final args = settings.arguments as ProductDetailArgs;
+              return MaterialPageRoute<LoggedPortionResult>(
+                settings: settings,
+                builder: (_) => ProductDetailScreen(args: args),
+              );
+            default:
+              return null;
+          }
+        },
       );
 }
 
@@ -41,6 +62,7 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
   late final FoodStorage _storage;
   final List<bool> _visitedPages = [true, false, false, false, false];
   List<FoodEntry> _entries = [];
+  DailyGoals _goals = DailyGoals.defaults();
   bool _loading = true;
   bool _indonesiaOnly = true;
   int _selectedPage = 0;
@@ -71,10 +93,12 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
     try {
       final entries = await _storage.loadEntries();
       final filter = await _storage.loadIndonesiaOnly();
+      final goals = await _storage.loadGoals();
       if (!mounted) return;
       setState(() {
         _entries = entries;
         _indonesiaOnly = filter;
+        _goals = goals;
         _loading = false;
       });
     } catch (_) {
@@ -84,6 +108,61 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
         _notice('Data lokal tidak dapat dimuat. Periksa penyimpanan perangkat.');
       });
     }
+  }
+
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+  }
+
+  double get _todayCalories => _entries
+      .where((e) => _isToday(e.loggedAt))
+      .fold(0, (sum, e) => sum + e.calories);
+
+  double get _todayProtein => _entries
+      .where((e) => _isToday(e.loggedAt))
+      .fold(0, (sum, e) => sum + e.protein);
+
+  Future<void> _openGoals() async {
+    final updated = await Navigator.pushNamed<DailyGoals>(
+      context,
+      GoalSettingsScreen.routeName,
+      arguments: GoalSettingsArgs(
+        initialGoals: _goals,
+        todayCalories: _todayCalories,
+        todayProtein: _todayProtein,
+      ),
+    );
+    if (!mounted || updated == null) return;
+    setState(() => _goals = updated);
+    try {
+      await _storage.saveGoals(updated);
+      _notice(
+        'Target disimpan: ${updated.caloriesTarget} kkal & '
+        '${updated.proteinTarget} g protein.',
+      );
+    } catch (_) {
+      _notice('Gagal menyimpan target harian. Coba lagi.');
+    }
+  }
+
+  Future<void> _openProductDetail(
+    FoodProduct product, {
+    bool allowAddPortion = true,
+  }) async {
+    final result = await Navigator.pushNamed<LoggedPortionResult>(
+      context,
+      ProductDetailScreen.routeName,
+      arguments: ProductDetailArgs(
+        product: product,
+        goals: _goals,
+        allowAddPortion: allowAddPortion,
+      ),
+    );
+    if (!mounted || result == null) return;
+    _add(result.product, result.grams);
   }
 
   void _notice(String message, {SnackBarAction? action}) {
@@ -113,19 +192,24 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
   void _add(FoodProduct product, int grams) {
     final now = DateTime.now();
     setState(() {
-      _entries.insert(0, FoodEntry(
-        id: now.microsecondsSinceEpoch.toString(),
-        product: product,
-        grams: grams,
-        loggedAt: now,
-      ));
+      _entries.insert(
+        0,
+        FoodEntry(
+          id: now.microsecondsSinceEpoch.toString(),
+          product: product,
+          grams: grams,
+          loggedAt: now,
+        ),
+      );
     });
     _save();
-    _notice('${product.name} ($grams g) berhasil dicatat.',
-        action: SnackBarAction(
-          label: 'Lihat catatan',
-          onPressed: () => _navigate(1),
-        ));
+    _notice(
+      '${product.name} ($grams g) berhasil dicatat.',
+      action: SnackBarAction(
+        label: 'Lihat catatan',
+        onPressed: () => _navigate(1),
+      ),
+    );
   }
 
   void _remove(String id) {
@@ -157,14 +241,18 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
           children: [
             HomeScreen(
               entries: _entries,
+              goals: _goals,
               openSearch: () => _navigate(2),
               openLog: () => _navigate(1),
+              onOpenGoals: _openGoals,
             ),
             if (_visitedPages[1])
               LogScreen(
                 entries: _entries,
                 onRemove: _remove,
                 openSearch: () => _navigate(2),
+                onOpenDetail: (product) =>
+                    _openProductDetail(product, allowAddPortion: false),
               )
             else
               const SizedBox.shrink(),
@@ -173,6 +261,7 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
                 indonesiaOnly: _indonesiaOnly,
                 onIndonesiaOnlyChanged: _changeFilter,
                 onAdd: _add,
+                onOpenDetail: (product) => _openProductDetail(product),
               )
             else
               const SizedBox.shrink(),
@@ -184,6 +273,8 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
               SettingsScreen(
                 indonesiaOnly: _indonesiaOnly,
                 onIndonesiaOnlyChanged: _changeFilter,
+                goals: _goals,
+                onOpenGoals: _openGoals,
               )
             else
               const SizedBox.shrink(),
@@ -198,9 +289,8 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
           heroTag: 'foodlog-search',
           elevation: 4,
           shape: const CircleBorder(),
-          backgroundColor: _selectedPage == 2
-              ? AppColors.darkGreen
-              : AppColors.green,
+          backgroundColor:
+              _selectedPage == 2 ? AppColors.darkGreen : AppColors.green,
           foregroundColor: Colors.white,
           onPressed: () => _navigate(2),
           tooltip: 'Cari dan catat makanan',
@@ -208,11 +298,14 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.add_rounded, size: 32),
-              Text('CATAT',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 9,
-                      letterSpacing: 1.1)),
+              Text(
+                'CATAT',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 9,
+                  letterSpacing: 1.1,
+                ),
+              ),
             ],
           ),
         ),
@@ -228,13 +321,25 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _navItem(0, Icons.home_rounded, Icons.home_outlined, 'Beranda'),
-            _navItem(1, Icons.menu_book_rounded, Icons.menu_book_outlined,
-                'Catatan'),
+            _navItem(
+              1,
+              Icons.menu_book_rounded,
+              Icons.menu_book_outlined,
+              'Catatan',
+            ),
             const SizedBox(width: 78),
-            _navItem(3, Icons.bar_chart_rounded, Icons.bar_chart_outlined,
-                'Statistik'),
-            _navItem(4, Icons.settings_rounded, Icons.settings_outlined,
-                'Pengaturan'),
+            _navItem(
+              3,
+              Icons.bar_chart_rounded,
+              Icons.bar_chart_outlined,
+              'Statistik',
+            ),
+            _navItem(
+              4,
+              Icons.settings_rounded,
+              Icons.settings_outlined,
+              'Pengaturan',
+            ),
           ],
         ),
       ),
@@ -249,18 +354,26 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
         borderRadius: BorderRadius.circular(14),
         child: Padding(
           padding: const EdgeInsets.only(top: 10, bottom: 6),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(isActive ? activeIcon : icon,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isActive ? activeIcon : icon,
                 size: 23,
-                color: isActive ? AppColors.green : AppColors.secondary),
-            const SizedBox(height: 4),
-            Text(label,
+                color: isActive ? AppColors.green : AppColors.secondary,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
                 maxLines: 1,
                 style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                    color: isActive ? AppColors.green : AppColors.secondary)),
-          ]),
+                  fontSize: 10,
+                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+                  color: isActive ? AppColors.green : AppColors.secondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
