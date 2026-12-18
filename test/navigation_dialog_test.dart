@@ -44,7 +44,7 @@ void main() {
       MaterialApp(home: FoodLogHomePage(storage: _InMemoryStorage())),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Yuk, catat makanmu!'), findsOneWidget);
+    expect(find.textContaining('Halo, selamat'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Cari dan catat makanan'));
     await tester.pumpAndSettle();

@@ -33,9 +33,19 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void didUpdateWidget(covariant SearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Hasil filter lama tidak boleh diklaim sebagai hasil filter baru.
     if (oldWidget.indonesiaOnly != widget.indonesiaOnly) {
-      _results = null;
+      final activeQuery = _queryController.text.trim().isNotEmpty
+          ? _queryController.text.trim()
+          : _query;
+      if (activeQuery.isNotEmpty) {
+        _query = activeQuery;
+        _results = _api.searchFoods(
+          activeQuery,
+          indonesiaOnly: widget.indonesiaOnly,
+        );
+      } else {
+        _results = null;
+      }
     }
   }
 
@@ -85,37 +95,73 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.fromLTRB(20, 25, 20, 115),
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 114),
         children: [
-          const PageHeader(
+          PageHeader(
             eyebrow: 'Menu utama',
             title: 'Cari makanan',
             subtitle: 'Temukan produk, cek nutrisinya, lalu catat porsimu.',
-          ),
-          const SizedBox(height: 22),
-          TextField(
-            controller: _queryController,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _search(),
-            decoration: InputDecoration(
-              hintText: 'Cari Indomie, susu, biskuit...',
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                color: AppColors.green,
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.softGreen,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppColors.heroBorder),
               ),
-              suffixIcon: IconButton(
-                tooltip: 'Mulai pencarian',
-                icon: const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: AppColors.green,
+              child: const Text(
+                'OFF v2',
+                style: TextStyle(
+                  color: AppColors.darkGreen,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
                 ),
-                onPressed: _search,
               ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.search_rounded,
+                  color: AppColors.green,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _queryController,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _search(),
+                    decoration: const InputDecoration(
+                      hintText: 'Cari Indomie, susu, biskuit...',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      contentPadding: EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                IconButton.filled(
+                  tooltip: 'Mulai pencarian',
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    foregroundColor: Colors.white,
+                    shape: const CircleBorder(),
+                    minimumSize: const Size(38, 38),
+                  ),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                  onPressed: _search,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
           AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               value: widget.indonesiaOnly,
@@ -123,20 +169,24 @@ class _SearchScreenState extends State<SearchScreen> {
               onChanged: widget.onIndonesiaOnlyChanged,
               title: const Text(
                 'Produk di Indonesia',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  color: AppColors.ink,
+                ),
               ),
               subtitle: Text(
                 widget.indonesiaOnly
-                    ? 'Hanya produk yang terdaftar untuk Indonesia'
+                    ? 'Hanya produk terdaftar untuk Indonesia'
                     : 'Cari produk dari seluruh dunia',
                 style: const TextStyle(
                   color: AppColors.secondary,
-                  fontSize: 11.5,
+                  fontSize: 12,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 19),
+          const SizedBox(height: 18),
           const Text(
             'COBA CARI',
             style: TextStyle(
@@ -152,16 +202,30 @@ class _SearchScreenState extends State<SearchScreen> {
             runSpacing: 6,
             children: [
               for (final term in ['Indomie', 'Susu', 'Biskuit', 'Kopi', 'Sambal'])
-                ActionChip(label: Text(term), onPressed: () => _search(term)),
+                ActionChip(
+                  backgroundColor: AppColors.card,
+                  side: const BorderSide(color: AppColors.line),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  label: Text(
+                    term,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => _search(term),
+                ),
             ],
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _showManualDialog,
-            icon: const Icon(Icons.edit_note_rounded),
-            label: const Text('Tambah makanan rumahan secara manual'),
+          DashedActionButton(
+            icon: Icons.edit_note_rounded,
+            label: 'Tambah makanan rumahan secara manual',
+            onTap: _showManualDialog,
           ),
-          const SizedBox(height: 23),
+          const SizedBox(height: 22),
           _buildResults(),
           const SizedBox(height: 16),
           const Text(
@@ -170,7 +234,7 @@ class _SearchScreenState extends State<SearchScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.secondary,
-              fontSize: 11,
+              fontSize: 11.5,
               height: 1.5,
             ),
           ),
@@ -235,16 +299,14 @@ class _SearchScreenState extends State<SearchScreen> {
               title: 'Hasil pencarian',
               note: '${products.length} produk untuk "$_query" • per 100 g',
             ),
-            const SizedBox(height: 13),
+            const SizedBox(height: 12),
             ...products.map(
               (product) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: GestureDetector(
+                child: FoodCard(
+                  product: product,
                   onTap: () => widget.onOpenDetail(product),
-                  child: FoodCard(
-                    product: product,
-                    onAdd: () => _showPortionDialog(product),
-                  ),
+                  onAdd: () => _showPortionDialog(product),
                 ),
               ),
             ),

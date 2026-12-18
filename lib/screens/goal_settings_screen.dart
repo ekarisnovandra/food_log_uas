@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../models/daily_goals.dart';
 import '../theme/app_theme.dart';
+import '../widgets/common_widgets.dart';
 
 class GoalSettingsArgs {
   final DailyGoals initialGoals;
@@ -28,10 +29,6 @@ class GoalSettingsScreen extends StatefulWidget {
 }
 
 class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
-  static const _bg = Color(0xFFF5F7F5);
-  static const _cardBorder = Color(0xFFE1E8E2);
-  static const _softMint = Color(0xFFE8F3EC);
-
   late int _calories;
   late int _protein;
   late GoalPreset _preset;
@@ -220,7 +217,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             child: const Text('Keluar'),
           ),
         ],
@@ -246,9 +243,9 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
         if (leave && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
-        backgroundColor: _bg,
+        backgroundColor: AppColors.surface,
         appBar: AppBar(
-          backgroundColor: _bg,
+          backgroundColor: AppColors.surface,
           surfaceTintColor: Colors.transparent,
           title: const Text(
             'Target Harian',
@@ -258,8 +255,11 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
             TextButton.icon(
               onPressed: _resetDefaults,
               icon: const Icon(Icons.restart_alt_rounded, size: 18),
-              label: const Text('Reset'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.secondary),
+              label: const Text(
+                'Reset',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             ),
           ],
         ),
@@ -281,6 +281,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
               min: DailyGoals.minCalories,
               max: DailyGoals.maxCalories,
               divisions: 80,
+              accentColor: AppColors.lime,
               controller: _caloriesCtrl,
               onChanged: (val) => _syncTargets(
                 calories: val,
@@ -306,6 +307,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
               min: DailyGoals.minProtein,
               max: DailyGoals.maxProtein,
               divisions: 56,
+              accentColor: AppColors.orange,
               controller: _proteinCtrl,
               onChanged: (val) => _syncTargets(
                 calories: _calories,
@@ -342,8 +344,8 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: _cardBorder)),
+              color: AppColors.card,
+              border: Border(top: BorderSide(color: AppColors.line)),
             ),
             child: FilledButton.icon(
               onPressed: _save,
@@ -372,29 +374,25 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
     final protPct = preview.proteinProgress(widget.args.todayProtein);
     final calRemaining = (_calories - widget.args.todayCalories).round();
 
-    return Container(
+    return HeroLimeCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF287D55), Color(0xFF154E34)],
-        ),
-      ),
+      radius: 24,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.track_changes_rounded,
-                  color: Colors.white70, size: 18),
+              const Icon(
+                Icons.track_changes_rounded,
+                color: AppColors.darkGreen,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'PRATINJAU TARGET HARI INI',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: AppColors.darkGreen,
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.9,
@@ -402,18 +400,20 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: const Color(0x2EFFFFFF),
+                  color: Colors.white.withValues(alpha: 0.78),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   _preset.label,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.darkGreen,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -425,7 +425,8 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
             current: '${_fmtInt(widget.args.todayCalories.round())} kkal',
             target: '${_fmtInt(_calories)} kkal',
             progress: calPct,
-            barColor: const Color(0xFFB7F0CA),
+            barColor: AppColors.lime,
+            trackColor: Colors.white.withValues(alpha: 0.65),
           ),
           const SizedBox(height: 14),
           _previewMeter(
@@ -433,7 +434,8 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
             current: '${widget.args.todayProtein.toStringAsFixed(1)} g',
             target: '$_protein g',
             progress: protPct,
-            barColor: const Color(0xFFFFD699),
+            barColor: AppColors.orange,
+            trackColor: Colors.white.withValues(alpha: 0.65),
           ),
           const SizedBox(height: 14),
           Text(
@@ -442,8 +444,9 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                     'Kontribusi protein ~${preview.proteinCalorieShare.round()}% dari kalori'
                 : 'Target kalori hari ini sudah terpenuhi (+${_fmtInt(calRemaining.abs())} kkal)',
             style: const TextStyle(
-              color: Color(0xD9FFFFFF),
+              color: AppColors.secondary,
               fontSize: 12,
+              fontWeight: FontWeight.w600,
               height: 1.4,
             ),
           ),
@@ -458,6 +461,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
     required String target,
     required double progress,
     required Color barColor,
+    required Color trackColor,
   }) {
     final percent = (progress * 100).round();
     return Column(
@@ -468,8 +472,8 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
             Text(
               label,
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
                 fontSize: 13.5,
               ),
             ),
@@ -477,8 +481,8 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
             Text(
               '$current / $target ($percent%)',
               style: const TextStyle(
-                color: Color(0xE6FFFFFF),
-                fontWeight: FontWeight.w600,
+                color: AppColors.secondary,
+                fontWeight: FontWeight.w700,
                 fontSize: 12.5,
               ),
             ),
@@ -490,7 +494,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 8,
-            backgroundColor: const Color(0x38FFFFFF),
+            backgroundColor: trackColor,
             valueColor: AlwaysStoppedAnimation<Color>(barColor),
           ),
         ),
@@ -506,10 +510,11 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
             ChoiceChip(
               label: Text(item.label),
               selected: _preset == item,
-              selectedColor: _softMint,
+              backgroundColor: AppColors.card,
+              selectedColor: AppColors.softGreen,
               checkmarkColor: AppColors.darkGreen,
               side: BorderSide(
-                color: _preset == item ? AppColors.green : _cardBorder,
+                color: _preset == item ? AppColors.green : AppColors.line,
               ),
               labelStyle: TextStyle(
                 fontWeight:
@@ -529,17 +534,13 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
     required int min,
     required int max,
     required int divisions,
+    required Color accentColor,
     required TextEditingController controller,
     required ValueChanged<int> onChanged,
     required ValueChanged<int?> onTyped,
   }) =>
-      Container(
+      AppCard(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _cardBorder),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -554,6 +555,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
+                          color: AppColors.ink,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -577,6 +579,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
+                      color: AppColors.ink,
                     ),
                     decoration: InputDecoration(
                       isDense: true,
@@ -605,39 +608,40 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
               min: min.toDouble(),
               max: max.toDouble(),
               divisions: divisions,
-              activeColor: AppColors.green,
+              activeColor: accentColor,
+              inactiveColor: accentColor.withValues(alpha: 0.22),
               onChanged: (double v) => onChanged(v.round()),
             ),
           ],
         ),
       );
 
-  Widget _buildCalculatorCard() => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _cardBorder),
-        ),
+  Widget _buildCalculatorCard() => AppCard(
+        padding: EdgeInsets.zero,
         child: Column(
           children: [
             ListTile(
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               leading: Container(
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF3E4),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.softGreen,
+                  borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.calculate_rounded,
-                  color: Color(0xFFD17A22),
+                  color: AppColors.darkGreen,
                 ),
               ),
               title: const Text(
                 'Kalkulator Target Otomatis',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                  color: AppColors.ink,
+                ),
               ),
               subtitle: const Text(
                 'Hitung dari usia, tinggi, berat & aktivitas',
@@ -647,6 +651,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                 _showCalculator
                     ? Icons.expand_less_rounded
                     : Icons.expand_more_rounded,
+                color: AppColors.secondary,
               ),
               onTap: () => setState(() => _showCalculator = !_showCalculator),
             ),
@@ -656,7 +661,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Divider(height: 20, color: _cardBorder),
+                    const Divider(height: 20, color: AppColors.line),
                     SegmentedButton<bool>(
                       segments: const [
                         ButtonSegment(value: true, label: Text('Laki-laki')),
@@ -688,8 +693,11 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                     const SizedBox(height: 14),
                     const Text(
                       'Aktivitas Mingguan',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: AppColors.ink,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -698,10 +706,18 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                       children: [
                         for (final level in ActivityLevel.values)
                           ChoiceChip(
-                            label: Text(level.label,
-                                style: const TextStyle(fontSize: 12)),
+                            label: Text(
+                              level.label,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                             selected: _activity == level,
-                            selectedColor: _softMint,
+                            backgroundColor: AppColors.card,
+                            selectedColor: AppColors.softGreen,
+                            side: BorderSide(
+                              color: _activity == level
+                                  ? AppColors.green
+                                  : AppColors.line,
+                            ),
                             onSelected: (_) =>
                                 setState(() => _activity = level),
                           ),
@@ -710,8 +726,11 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                     const SizedBox(height: 14),
                     const Text(
                       'Fokus Perhitungan',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: AppColors.ink,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -724,10 +743,18 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
                           GoalPreset.leanBulk,
                         ])
                           ChoiceChip(
-                            label: Text(p.label,
-                                style: const TextStyle(fontSize: 12)),
+                            label: Text(
+                              p.label,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                             selected: _calcPreset == p,
-                            selectedColor: _softMint,
+                            backgroundColor: AppColors.card,
+                            selectedColor: AppColors.softGreen,
+                            side: BorderSide(
+                              color: _calcPreset == p
+                                  ? AppColors.green
+                                  : AppColors.line,
+                            ),
                             onSelected: (_) =>
                                 setState(() => _calcPreset = p),
                           ),
@@ -762,8 +789,7 @@ class _GoalSettingsScreenState extends State<GoalSettingsScreen> {
   }) =>
       TextField(
         controller: controller,
-        keyboardType:
-            TextInputType.numberWithOptions(decimal: decimal),
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
         decoration: InputDecoration(
           labelText: label,
           suffixText: suffix,

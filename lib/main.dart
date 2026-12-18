@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import 'models/daily_goals.dart';
@@ -233,114 +235,172 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    return Scaffold(
-      extendBody: true,
-      body: SafeArea(
-        child: IndexedStack(
-          index: _selectedPage,
-          children: [
-            HomeScreen(
-              entries: _entries,
-              goals: _goals,
-              openSearch: () => _navigate(2),
-              openLog: () => _navigate(1),
-              onOpenGoals: _openGoals,
-            ),
-            if (_visitedPages[1])
-              LogScreen(
+    return PopScope(
+      canPop: _selectedPage == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectedPage != 0) {
+          _navigate(0);
+        }
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: SafeArea(
+          bottom: false,
+          child: IndexedStack(
+            index: _selectedPage,
+            children: [
+              HomeScreen(
                 entries: _entries,
-                onRemove: _remove,
+                goals: _goals,
                 openSearch: () => _navigate(2),
+                openLog: () => _navigate(1),
+                onOpenGoals: _openGoals,
                 onOpenDetail: (product) =>
                     _openProductDetail(product, allowAddPortion: false),
-              )
-            else
-              const SizedBox.shrink(),
-            if (_visitedPages[2])
-              SearchScreen(
-                indonesiaOnly: _indonesiaOnly,
-                onIndonesiaOnlyChanged: _changeFilter,
-                onAdd: _add,
-                onOpenDetail: (product) => _openProductDetail(product),
-              )
-            else
-              const SizedBox.shrink(),
-            if (_visitedPages[3])
-              StatsScreen(entries: _entries)
-            else
-              const SizedBox.shrink(),
-            if (_visitedPages[4])
-              SettingsScreen(
-                indonesiaOnly: _indonesiaOnly,
-                onIndonesiaOnlyChanged: _changeFilter,
-                goals: _goals,
-                onOpenGoals: _openGoals,
-              )
-            else
-              const SizedBox.shrink(),
-          ],
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: SizedBox(
-        width: 74,
-        height: 74,
-        child: FloatingActionButton(
-          heroTag: 'foodlog-search',
-          elevation: 4,
-          shape: const CircleBorder(),
-          backgroundColor:
-              _selectedPage == 2 ? AppColors.darkGreen : AppColors.green,
-          foregroundColor: Colors.white,
-          onPressed: () => _navigate(2),
-          tooltip: 'Cari dan catat makanan',
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.add_rounded, size: 32),
-              Text(
-                'CATAT',
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 9,
-                  letterSpacing: 1.1,
-                ),
               ),
+              if (_visitedPages[1])
+                LogScreen(
+                  entries: _entries,
+                  onRemove: _remove,
+                  openSearch: () => _navigate(2),
+                  onOpenDetail: (product) =>
+                      _openProductDetail(product, allowAddPortion: false),
+                )
+              else
+                const SizedBox.shrink(),
+              if (_visitedPages[2])
+                SearchScreen(
+                  indonesiaOnly: _indonesiaOnly,
+                  onIndonesiaOnlyChanged: _changeFilter,
+                  onAdd: _add,
+                  onOpenDetail: (product) => _openProductDetail(product),
+                )
+              else
+                const SizedBox.shrink(),
+              if (_visitedPages[3])
+                StatsScreen(entries: _entries, goals: _goals)
+              else
+                const SizedBox.shrink(),
+              if (_visitedPages[4])
+                SettingsScreen(
+                  indonesiaOnly: _indonesiaOnly,
+                  onIndonesiaOnlyChanged: _changeFilter,
+                  goals: _goals,
+                  onOpenGoals: _openGoals,
+                )
+              else
+                const SizedBox.shrink(),
             ],
           ),
         ),
+        bottomNavigationBar: _buildGlassNavBar(),
       ),
-      bottomNavigationBar: BottomAppBar(
-        color: Colors.white,
-        surfaceTintColor: Colors.white,
-        padding: EdgeInsets.zero,
-        height: 77,
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 9,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _navItem(0, Icons.home_rounded, Icons.home_outlined, 'Beranda'),
-            _navItem(
-              1,
-              Icons.menu_book_rounded,
-              Icons.menu_book_outlined,
-              'Catatan',
+    );
+  }
+
+  Widget _buildGlassNavBar() => SafeArea(
+        top: false,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          height: 66,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.ink.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.80),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    width: 1.2,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _navItem(0, Icons.home_rounded, Icons.home_outlined, 'Beranda'),
+                    _navItem(
+                      1,
+                      Icons.menu_book_rounded,
+                      Icons.menu_book_outlined,
+                      'Catatan',
+                    ),
+                    _centerCatatButton(),
+                    _navItem(
+                      3,
+                      Icons.bar_chart_rounded,
+                      Icons.bar_chart_outlined,
+                      'Statistik',
+                    ),
+                    _navItem(
+                      4,
+                      Icons.settings_rounded,
+                      Icons.settings_outlined,
+                      'Atur',
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(width: 78),
-            _navItem(
-              3,
-              Icons.bar_chart_rounded,
-              Icons.bar_chart_outlined,
-              'Statistik',
+          ),
+        ),
+      );
+
+  Widget _centerCatatButton() {
+    final isActive = _selectedPage == 2;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: 'Catat',
+        child: Tooltip(
+          message: 'Cari dan catat makanan',
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _navigate(2),
+              child: Ink(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isActive
+                        ? const [AppColors.green, AppColors.deepGreen]
+                        : const [AppColors.greenLight, AppColors.deepGreen],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.green.withValues(alpha: 0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
+              ),
             ),
-            _navItem(
-              4,
-              Icons.settings_rounded,
-              Icons.settings_outlined,
-              'Pengaturan',
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -349,30 +409,50 @@ class _FoodLogHomePageState extends State<FoodLogHomePage>
   Widget _navItem(int page, IconData activeIcon, IconData icon, String label) {
     final isActive = _selectedPage == page;
     return Expanded(
-      child: InkWell(
-        onTap: () => _navigate(page),
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 10, bottom: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isActive ? activeIcon : icon,
-                size: 23,
-                color: isActive ? AppColors.green : AppColors.secondary,
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _navigate(page),
+            borderRadius: BorderRadius.circular(999),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              decoration: BoxDecoration(
+                color: isActive
+                    ? AppColors.green.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                  color: isActive ? AppColors.green : AppColors.secondary,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isActive ? activeIcon : icon,
+                    size: 20,
+                    color: isActive ? AppColors.darkGreen : AppColors.secondary,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      height: 1.15,
+                      fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+                      color: isActive ? AppColors.darkGreen : AppColors.secondary,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

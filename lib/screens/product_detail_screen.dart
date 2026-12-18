@@ -47,9 +47,6 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  static const _bg = Color(0xFFF5F7F5);
-  static const _cardBorder = Color(0xFFE1E8E2);
-
   late final FoodApiService _api;
   late final bool _ownsApi;
   Future<FoodProductDetail>? _detailFuture;
@@ -100,9 +97,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: _bg,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Detail Produk',
@@ -187,8 +184,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                 decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: _cardBorder)),
+                  color: AppColors.card,
+                  border: Border(top: BorderSide(color: AppColors.line)),
                 ),
                 child: FilledButton.icon(
                   onPressed: () => _openPortionSheet(activeProduct),
@@ -213,13 +210,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildHeroCard(FoodProduct product, FoodProductDetail? detail) {
     final imageUrl = detail?.displayImageUrl ?? product.imageUrl;
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _cardBorder),
-      ),
+      radius: 24,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -234,7 +227,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       loadingBuilder: (context, child, progress) {
                         if (progress == null) return child;
                         return Container(
-                          color: const Color(0xFFF0F4F1),
+                          color: AppColors.surface,
                           alignment: Alignment.center,
                           child: const CircularProgressIndicator.adaptive(),
                         );
@@ -251,6 +244,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               fontSize: 20,
               fontWeight: FontWeight.w900,
               height: 1.25,
+              color: AppColors.ink,
             ),
           ),
           const SizedBox(height: 4),
@@ -277,8 +271,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 if (detail?.quantity != null)
                   _metaChip(Icons.inventory_2_outlined, detail!.quantity!),
                 if (detail?.servingSize != null)
-                  _metaChip(Icons.restaurant_rounded,
-                      'Saji: ${detail!.servingSize!}'),
+                  _metaChip(
+                    Icons.restaurant_rounded,
+                    'Saji: ${detail!.servingSize!}',
+                  ),
               ],
             ),
           ],
@@ -295,23 +291,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _imageFallback() => Container(
-        color: const Color(0xFFEEF3EF),
+        color: AppColors.softGreen,
         alignment: Alignment.center,
         child: const Icon(
           Icons.fastfood_outlined,
           size: 48,
-          color: AppColors.secondary,
+          color: AppColors.green,
         ),
       );
 
-  Widget _buildLoadingCard() => Container(
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _cardBorder),
-        ),
-        child: const Row(
+  Widget _buildLoadingCard() => const AppCard(
+        padding: EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+        child: Row(
           children: [
             CircularProgressIndicator.adaptive(),
             SizedBox(width: 14),
@@ -339,18 +330,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _buildManualBanner() => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF3E4),
-          borderRadius: BorderRadius.circular(16),
+          color: AppColors.softGreen,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.heroBorder),
         ),
         child: const Row(
           children: [
-            Icon(Icons.edit_note_rounded, color: Color(0xFFD17A22)),
+            Icon(Icons.edit_note_rounded, color: AppColors.darkGreen),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Produk ini berasal dari input manual, sehingga data yang '
                 'ditampilkan adalah estimasi kalori dan protein yang kamu masukkan.',
-                style: TextStyle(fontSize: 12.5, height: 1.4),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: AppColors.ink,
+                ),
               ),
             ),
           ],
@@ -375,13 +371,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ? null
         : (protPortion / goals.proteinTarget * 100);
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _cardBorder),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -390,14 +381,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const Expanded(
                 child: Text(
                   'Simulasi Porsi & Target',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F3EC),
+                  color: AppColors.softGreen,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -420,7 +415,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ChoiceChip(
                   label: Text('$preset g'),
                   selected: _previewGrams == preset,
-                  selectedColor: const Color(0xFFE8F3EC),
+                  backgroundColor: AppColors.card,
+                  selectedColor: AppColors.softGreen,
+                  side: BorderSide(
+                    color: _previewGrams == preset
+                        ? AppColors.green
+                        : AppColors.line,
+                  ),
+                  labelStyle: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: _previewGrams == preset
+                        ? AppColors.darkGreen
+                        : AppColors.secondary,
+                  ),
                   onSelected: (_) => setState(() => _previewGrams = preset),
                 ),
             ],
@@ -443,7 +450,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       : '${calPortion.round()} kkal',
                   sharePercent: calShare,
                   targetLabel: '${goals.caloriesTarget} kkal',
-                  color: AppColors.green,
+                  color: AppColors.lime,
+                  trackColor: AppColors.softGreen,
                 ),
               ),
               const SizedBox(width: 10),
@@ -455,7 +463,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       : '${protPortion.toStringAsFixed(1)} g',
                   sharePercent: protShare,
                   targetLabel: '${goals.proteinTarget} g',
-                  color: const Color(0xFFD17A22),
+                  color: AppColors.orange,
+                  trackColor: AppColors.softOrange,
                 ),
               ),
             ],
@@ -471,23 +480,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     required double? sharePercent,
     required String targetLabel,
     required Color color,
+    required Color trackColor,
   }) =>
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF6F8F6),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label,
-                style:
-                    const TextStyle(color: AppColors.secondary, fontSize: 12)),
+            Text(
+              label,
+              style: const TextStyle(color: AppColors.secondary, fontSize: 12),
+            ),
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 17,
+                color: AppColors.ink,
+              ),
             ),
             const SizedBox(height: 8),
             ClipRRect(
@@ -497,7 +513,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ? 0
                     : (sharePercent / 100).clamp(0.0, 1.0),
                 minHeight: 6,
-                backgroundColor: const Color(0xFFE1E8E2),
+                backgroundColor: trackColor,
                 valueColor: AlwaysStoppedAnimation<Color>(color),
               ),
             ),
@@ -516,54 +532,66 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     FoodProduct product,
     FoodProductDetail? detail,
   ) =>
-      Container(
+      AppCard(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _cardBorder),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'Informasi Nilai Gizi',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 15.5,
+                color: AppColors.ink,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 const Expanded(
                   flex: 4,
-                  child: Text('Komponen',
-                      style: TextStyle(
-                          color: AppColors.secondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'Komponen',
+                    style: TextStyle(
+                      color: AppColors.secondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 const Expanded(
                   flex: 3,
-                  child: Text('Per 100 g',
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                          color: AppColors.secondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'Per 100 g',
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      color: AppColors.secondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 Expanded(
                   flex: 3,
-                  child: Text('Per $_previewGrams g',
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(
-                          color: AppColors.darkGreen,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800)),
+                  child: Text(
+                    'Per $_previewGrams g',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      color: AppColors.darkGreen,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ],
             ),
-            const Divider(height: 18, color: _cardBorder),
-            _nutritionRow('Energi', product.caloriesPer100g, 'kkal',
-                decimals: 0),
+            const Divider(height: 18, color: AppColors.line),
+            _nutritionRow(
+              'Energi',
+              product.caloriesPer100g,
+              'kkal',
+              decimals: 0,
+            ),
             _nutritionRow('Protein', product.proteinPer100g, 'g'),
             if (detail != null) ...[
               _nutritionRow('Karbohidrat', detail.carbsPer100g, 'g'),
@@ -597,8 +625,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           Expanded(
             flex: 4,
-            child: Text(label,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
           ),
           Expanded(
             flex: 3,
@@ -613,7 +646,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: Text(
               _fmtNum(portion, unit: unit, decimals: decimals),
               textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
             ),
           ),
         ],
@@ -621,24 +657,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildAllergensCard(List<String> allergens) => Container(
+  Widget _buildAllergensCard(List<String> allergens) => AppCard(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _cardBorder),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Row(
               children: [
-                Icon(Icons.warning_amber_rounded,
-                    color: Color(0xFFC2410C), size: 20),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppColors.danger,
+                  size: 20,
+                ),
                 SizedBox(width: 8),
                 Text(
                   'Alergen Terdeteksi',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: AppColors.ink,
+                  ),
                 ),
               ],
             ),
@@ -649,16 +687,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               children: [
                 for (final item in allergens)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEDE6),
+                      color: AppColors.softDanger,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       item,
                       style: const TextStyle(
-                        color: Color(0xFF9A3412),
+                        color: AppColors.danger,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -672,19 +712,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildIngredientsCard(String text) {
     final isLong = text.length > 180;
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _cardBorder),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Komposisi',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              color: AppColors.ink,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -707,7 +746,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
                 minimumSize: const Size(0, 32),
-                foregroundColor: AppColors.green,
+                foregroundColor: AppColors.darkGreen,
               ),
               child: Text(
                 _expandIngredients ? 'Ringkas' : 'Lihat selengkapnya',
@@ -723,10 +762,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _nutriScoreChip(String grade) {
     final color = switch (grade) {
       'a' => const Color(0xFF038141),
-      'b' => const Color(0xFF85BB2F),
-      'c' => const Color(0xFFC59B00),
-      'd' => const Color(0xFFEE8100),
-      _ => const Color(0xFFE63E11),
+      'b' => AppColors.lime,
+      'c' => const Color(0xFFB58900),
+      'd' => AppColors.orangeDark,
+      _ => AppColors.danger,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -753,7 +792,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _metaChip(IconData icon, String label) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF3EF),
+          color: AppColors.softGreen,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
